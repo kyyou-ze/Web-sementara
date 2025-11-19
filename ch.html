@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chapter Detail</title>
+  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      margin: 0;
+      padding: 0;
+      color: #333;
+    }
+    .container {
+      max-width: 800px;
+      margin: 40px auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .btn-back {
+      background: #0a74da;
+      color: #fff;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .btn-back i {
+      margin-right: 6px;
+    }
+    h2 {
+      margin-top: 0;
+      color: #0a74da;
+    }
+    .views {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 15px;
+    }
+    .chapter-text {
+      line-height: 1.6;
+      font-size: 16px;
+      background: #fafafa;
+      padding: 15px;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+      white-space: pre-line; /* agar baris baru di txt otomatis tampil */
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <button class="btn-back" onclick="history.back()">
+      <i class="fas fa-arrow-left"></i> Kembali
+    </button>
+    <div id="chapter-content">
+      <p>Memuat chapter...</p>
+    </div>
+  </div>
+
+  <script>
+    const jsonUrl = 'https://raw.githubusercontent.com/kyyou-ze/Data/main/Data.json';
+
+    function getParams() {
+      const params = new URLSearchParams(window.location.search);
+      return {
+        id: params.get('id'),
+        ch: parseInt(params.get('ch'))
+      };
+    }
+
+    fetch(jsonUrl)
+      .then(res => {
+        if (!res.ok) throw new Error('Gagal mengambil data');
+        return res.json();
+      })
+      .then(data => {
+        const { id, ch } = getParams();
+        const novel = data.find(n => n.id === id);
+        if (!novel) {
+          document.getElementById('chapter-content').innerHTML = '<p>Novel tidak ditemukan.</p>';
+          return;
+        }
+
+        const chapter = novel.chapters?.[ch];
+        if (!chapter) {
+          document.getElementById('chapter-content').innerHTML = '<p>Chapter tidak ditemukan.</p>';
+          return;
+        }
+
+        // Ambil isi file txt dari link raw GitHub
+        fetch(chapter.content)
+          .then(res => {
+            if (!res.ok) throw new Error('Gagal mengambil isi chapter');
+            return res.text();
+          })
+          .then(text => {
+            document.getElementById('chapter-content').innerHTML = `
+              <h2>${chapter.title}</h2>
+              <div class="views"><i class="fas fa-eye"></i> ${chapter.views} views</div>
+              <div class="chapter-text">${text}</div>
+            `;
+          })
+          .catch(err => {
+            console.error('Error ambil isi chapter:', err);
+            document.getElementById('chapter-content').innerHTML = '<p>Gagal memuat isi chapter.</p>';
+          });
+      })
+      .catch(err => {
+        console.error('Fetch error:', err);
+        document.getElementById('chapter-content').innerHTML = '<p>Gagal memuat chapter.</p>';
+      });
+  </script>
+</body>
+</html>
